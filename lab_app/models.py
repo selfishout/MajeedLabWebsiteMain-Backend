@@ -33,11 +33,13 @@ class ResearchArea(models.Model):
         return self.title
 
 class Publication(models.Model):
-    title = models.CharField(max_length=255, help_text='Title of the publication')
-    authors = models.CharField(max_length=255, help_text='Authors of the publication')
-    journal = models.CharField(max_length=255, help_text='Journal name')
-    year = models.IntegerField(help_text='Year of publication')
-    link = models.URLField(help_text='Link to the publication')
+    title = models.CharField(max_length=500, help_text='Title of the publication')
+    authors = models.CharField(max_length=1000, help_text='Authors of the publication')
+    journal = models.CharField(max_length=255, blank=True, null=True, help_text='Journal or conference name')
+    year = models.IntegerField(blank=True, null=True, help_text='Year of publication')
+    link = models.URLField(blank=True, null=True, help_text='External link to the publication')
+    pdf = models.FileField(upload_to='publications/pdfs/', blank=True, null=True, help_text='PDF of the publication', max_length=500)
+    abstract = models.TextField(blank=True, null=True, help_text='Abstract or summary of the publication')
 
     def __str__(self):
         return self.title
@@ -62,21 +64,33 @@ class Professor(models.Model):
     def __str__(self):
         return self.name
 
+ROLE_CHOICES = [
+    ('Professor', 'Professor'),
+    ('Student', 'Student'),
+]
+
 class Student(models.Model):
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='Student', help_text='Role in the lab')
     name = models.CharField(max_length=255, help_text='Name of the student')
-    designation = models.CharField(max_length=255, help_text='Designation of the student')
-    research_interests = models.TextField(help_text='Research interests of the student')
+    email = models.EmailField(help_text='Email address of the student')
+    designation = models.CharField(max_length=255, blank=True, null=True, help_text='Designation of the student')
+    research_interests = models.TextField(blank=True, null=True, help_text='Research interests of the student')
     is_active = models.BooleanField(default=True, help_text='Is this student currently active?')
     is_alumni = models.BooleanField(default=False, help_text='Is this student an alumni?')
-    start_date = models.DateField(help_text='Start date of the student in the lab')
+    start_date = models.DateField(blank=True, null=True, help_text='Start date of the student in the lab')
     end_date = models.DateField(blank=True, null=True, help_text='End date of the student in the lab')
-    bio = models.TextField(help_text='Short bio of the student')
-    email = models.EmailField(help_text='Email address of the student')
+    bio = models.TextField(blank=True, null=True, help_text='Short bio of the student')
     image = models.ImageField(upload_to='students/', blank=True, null=True, help_text='Image of the student')
+    cv = models.FileField(upload_to='students/cv/', blank=True, null=True, help_text='CV file (PDF/Word)')
+    github = models.URLField(blank=True, null=True, help_text='GitHub profile link')
+    linkedin = models.URLField(blank=True, null=True, help_text='LinkedIn profile link')
+    website = models.URLField(blank=True, null=True, help_text='Personal website link')
+    google_scholar = models.URLField(blank=True, null=True, help_text='Google Scholar profile link')
 
     def __str__(self):
         return self.name
-
+    
+    
 class NewsandEvents(models.Model):
     title = models.CharField(max_length=255, help_text='Title of the news or event')
     description = models.TextField(help_text='Description of the news or event')
