@@ -2,12 +2,12 @@ from rest_framework import generics
 from .models import (
     HomePageContent, bannerImage, labInfo, ResearchArea, Publication, Projects,
     Professor, Student, NewsandEvents, careerOpportunities,
-    LabLocation, UniversityInfo
+    LabLocation, UniversityInfo, AboutLab
 )
 from .serializers import (
     HomePageContentSerializer, BannerImageSerializer, LabInfoSerializer, ResearchAreaSerializer,
     PublicationSerializer, ProjectsSerializer, ProfessorSerializer, StudentSerializer, NewsAndEventsSerializer,
-    CareerOpportunitiesSerializer, LabLocationSerializer, UniversityInfoSerializer
+    CareerOpportunitiesSerializer, LabLocationSerializer, UniversityInfoSerializer, AboutLabSerializer
 )
 
 import os
@@ -150,3 +150,17 @@ class UniversityInfoListCreateView(generics.ListCreateAPIView):
 class UniversityInfoDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = UniversityInfo.objects.all()
     serializer_class = UniversityInfoSerializer
+
+
+# About Lab
+from rest_framework.permissions import IsAdminUser
+
+class AboutLabRetrieveUpdateView(generics.RetrieveUpdateAPIView):
+    queryset = AboutLab.objects.all()
+    serializer_class = AboutLabSerializer
+    permission_classes = [IsAdminUser]
+
+    def get_object(self):
+        # Always return the first (and only) AboutLab instance
+        obj, created = AboutLab.objects.get_or_create(pk=1)
+        return obj

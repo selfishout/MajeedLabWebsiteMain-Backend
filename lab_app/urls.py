@@ -37,4 +37,6 @@ urlpatterns = [
 
     path('university/', UniversityInfoListCreateView.as_view()),
     path('university/<int:pk>/', UniversityInfoDetailView.as_view()),
+
+    path('about-lab/', AboutLabRetrieveUpdateView.as_view()),
 ]

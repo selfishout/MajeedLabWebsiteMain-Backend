@@ -125,3 +125,18 @@ class UniversityInfo(models.Model):
 
     def __str__(self):
         return self.name
+
+class AboutLab(models.Model):
+    title = models.CharField(max_length=200, default="About Our Lab")
+    overview = models.TextField()
+    research_areas = models.TextField(help_text="Comma-separated list or markdown")
+    projects = models.TextField(help_text="Comma-separated list or markdown")
+    facilities = models.TextField(blank=True)
+    collaborations = models.TextField(blank=True)
+    contact_info = models.TextField()
+    main_image = models.ImageField(upload_to='about_lab/', blank=True, null=True)
+    project_image = models.ImageField(upload_to='about_lab/', blank=True, null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.title

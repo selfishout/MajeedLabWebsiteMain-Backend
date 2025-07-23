@@ -2,7 +2,7 @@ from rest_framework import serializers
 from .models import (
     HomePageContent, bannerImage, labInfo, ResearchArea, Publication, Projects,
     Professor, Student, NewsandEvents, careerOpportunities,
-    LabLocation, UniversityInfo
+    LabLocation, UniversityInfo, AboutLab
 )
 
 class HomePageContentSerializer(serializers.ModelSerializer):
@@ -63,4 +63,9 @@ class LabLocationSerializer(serializers.ModelSerializer):
 class UniversityInfoSerializer(serializers.ModelSerializer):
     class Meta:
         model = UniversityInfo
+        fields = '__all__'
+
+class AboutLabSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AboutLab
         fields = '__all__'
