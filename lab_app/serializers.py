@@ -2,8 +2,11 @@ from rest_framework import serializers
 from .models import (
     HomePageContent, bannerImage, labInfo, ResearchArea, Publication, Projects,
     Professor, Student, NewsandEvents, careerOpportunities,
-    LabLocation, UniversityInfo, AboutLab
+    LabLocation, UniversityInfo, AboutLab,
+    AboutSection, AboutSectionImage, AboutSubSection, AboutSubSectionImage,
+    News, Event, LoginCode
 )
+from django.contrib.auth import get_user_model
 
 class HomePageContentSerializer(serializers.ModelSerializer):
     class Meta:
@@ -65,7 +68,53 @@ class UniversityInfoSerializer(serializers.ModelSerializer):
         model = UniversityInfo
         fields = '__all__'
 
+class AboutSubSectionImageSerializer(serializers.ModelSerializer):
+    image = serializers.ImageField(use_url=True)
+    class Meta:
+        model = AboutSubSectionImage
+        fields = ['id', 'image']
+
+class AboutSubSectionSerializer(serializers.ModelSerializer):
+    images = AboutSubSectionImageSerializer(many=True, required=False)
+
+    class Meta:
+        model = AboutSubSection
+        fields = ['id', 'title', 'description', 'order', 'images']
+
+class AboutSectionImageSerializer(serializers.ModelSerializer):
+    image = serializers.ImageField(use_url=True)
+    class Meta:
+        model = AboutSectionImage
+        fields = ['id', 'image']
+
+class AboutSectionSerializer(serializers.ModelSerializer):
+    images = AboutSectionImageSerializer(many=True, required=False)
+    subsections = AboutSubSectionSerializer(many=True, required=False)
+
+    class Meta:
+        model = AboutSection
+        fields = ['id', 'title', 'description', 'order', 'images', 'subsections']
+
 class AboutLabSerializer(serializers.ModelSerializer):
+    sections = AboutSectionSerializer(many=True, required=False)
+
     class Meta:
         model = AboutLab
         fields = '__all__'
+
+class NewsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = News
+        fields = '__all__'
+
+class EventSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Event
+        fields = '__all__'
+
+class LoginCodeRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+class LoginCodeVerifySerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.CharField(max_length=8)

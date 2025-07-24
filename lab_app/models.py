@@ -1,4 +1,7 @@
 from django.db import models
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+import random
 
 # Create your models here.
 
@@ -140,3 +143,64 @@ class AboutLab(models.Model):
 
     def __str__(self):
         return self.title
+
+class AboutSection(models.Model):
+    about_lab = models.ForeignKey(AboutLab, related_name='sections', on_delete=models.CASCADE)
+    title = models.CharField(max_length=200)
+    description = models.TextField()
+    order = models.PositiveIntegerField(default=0, help_text='Order of this section on the About page')
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    def __str__(self):
+        return self.title
+
+class AboutSectionImage(models.Model):
+    section = models.ForeignKey(AboutSection, related_name='images', on_delete=models.CASCADE)
+    image = models.ImageField(upload_to='about_sections/')
+
+class AboutSubSection(models.Model):
+    section = models.ForeignKey(AboutSection, related_name='subsections', on_delete=models.CASCADE)
+    title = models.CharField(max_length=200)
+    description = models.TextField()
+    order = models.PositiveIntegerField(default=0, help_text='Order of this sub-section')
+
+    class Meta:
+        ordering = ['order', 'id']
+
+    def __str__(self):
+        return self.title
+
+class AboutSubSectionImage(models.Model):
+    subsection = models.ForeignKey(AboutSubSection, related_name='images', on_delete=models.CASCADE)
+    image = models.ImageField(upload_to='about_subsections/')
+
+class News(models.Model):
+    title = models.CharField(max_length=300)
+    date = models.DateField()
+    description = models.TextField()
+    link = models.URLField(blank=True, null=True)
+    image = models.ImageField(upload_to='news/', blank=True, null=True)
+
+    def __str__(self):
+        return self.title
+
+class Event(models.Model):
+    title = models.CharField(max_length=300)
+    date = models.DateField()
+    description = models.TextField()
+    link = models.URLField(blank=True, null=True)
+    image = models.ImageField(upload_to='events/', blank=True, null=True)
+
+    def __str__(self):
+        return self.title
+
+class LoginCode(models.Model):
+    user = models.ForeignKey(get_user_model(), on_delete=models.CASCADE)
+    code = models.CharField(max_length=8)
+    created_at = models.DateTimeField(default=timezone.now)
+    is_used = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.user.email} - {self.code}"

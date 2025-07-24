@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'lab_app',  # Custom app for the lab,
     'rest_framework',  # Django REST framework for API development
+    'rest_framework.authtoken',  # Token authentication for passwordless login
 ]
 
 MIDDLEWARE = [
@@ -140,10 +141,20 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.0/howto/static-files/
 
 STATIC_URL = 'static/'
-MEDIA_URL = ''
+MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media/'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Email backend for development
+# EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'  # Use for development only
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_HOST_USER = 'mlwyo2024@gmail.com'  # <-- Put your Gmail address here
+EMAIL_HOST_PASSWORD = 'medj rynn nbae cixj'  # <-- Put your Gmail app password here
+EMAIL_USE_TLS = True
+DEFAULT_FROM_EMAIL = 'mlwyo2024@gmail.com'
