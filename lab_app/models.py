@@ -5,8 +5,6 @@ import random
 
 # Create your models here.
 
-from django.db import models
-
 class HomePageContent(models.Model):
     lab_name = models.CharField(max_length=255)
     overview = models.TextField()
@@ -62,7 +60,12 @@ class Professor(models.Model):
     short_bio = models.TextField(help_text='Short bio of the professor')
     email = models.EmailField(help_text='Email address of the professor')
     affiliation = models.CharField(max_length=255, help_text='Affiliation of the professor')
-    image = models.ImageField(upload_to='professors/', blank=True, null=True, help_text='Image of the professor')
+    image_lab = models.ForeignKey('LabImage', null=True, blank=True, on_delete=models.SET_NULL, related_name='+', help_text='Image of the professor (DB)')
+    # Social media and additional links
+    github = models.URLField(blank=True, null=True, help_text='GitHub profile link')
+    linkedin = models.URLField(blank=True, null=True, help_text='LinkedIn profile link')
+    website = models.URLField(blank=True, null=True, help_text='Personal website link')
+    google_scholar = models.URLField(blank=True, null=True, help_text='Google Scholar profile link')
 
     def __str__(self):
         return self.name
@@ -73,18 +76,24 @@ ROLE_CHOICES = [
 ]
 
 class Student(models.Model):
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='Student', help_text='Role in the lab')
+    ROLE_CHOICES = [
+        ('Student', 'Student'),
+        ('Professor', 'Professor'),
+    ]
+    
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='Student', help_text='Role of the person')
     name = models.CharField(max_length=255, help_text='Name of the student')
     email = models.EmailField(help_text='Email address of the student')
-    designation = models.CharField(max_length=255, blank=True, null=True, help_text='Designation of the student')
-    research_interests = models.TextField(blank=True, null=True, help_text='Research interests of the student')
-    is_active = models.BooleanField(default=True, help_text='Is this student currently active?')
-    is_alumni = models.BooleanField(default=False, help_text='Is this student an alumni?')
-    start_date = models.DateField(blank=True, null=True, help_text='Start date of the student in the lab')
-    end_date = models.DateField(blank=True, null=True, help_text='End date of the student in the lab')
-    bio = models.TextField(blank=True, null=True, help_text='Short bio of the student')
-    image = models.ImageField(upload_to='students/', blank=True, null=True, help_text='Image of the student')
-    cv = models.FileField(upload_to='students/cv/', blank=True, null=True, help_text='CV file (PDF/Word)')
+    designation = models.CharField(max_length=255, help_text='Designation of the student')
+    research_interests = models.TextField(blank=True, help_text='Research interests of the student')
+    is_active = models.BooleanField(default=True, help_text='Whether the student is currently active')
+    is_alumni = models.BooleanField(default=False, help_text='Whether the student is an alumni')
+    start_date = models.DateField(null=True, blank=True, help_text='Start date of the student')
+    end_date = models.DateField(null=True, blank=True, help_text='End date of the student')
+    bio = models.TextField(help_text='Bio of the student')
+    image_lab = models.ForeignKey('LabImage', null=True, blank=True, on_delete=models.SET_NULL, related_name='+', help_text='Image of the student (DB)')
+    cv_lab = models.ForeignKey('LabFile', null=True, blank=True, on_delete=models.SET_NULL, related_name='+', help_text='CV of the student (DB)')
+    # Social media and additional links
     github = models.URLField(blank=True, null=True, help_text='GitHub profile link')
     linkedin = models.URLField(blank=True, null=True, help_text='LinkedIn profile link')
     website = models.URLField(blank=True, null=True, help_text='Personal website link')
@@ -158,7 +167,7 @@ class AboutSection(models.Model):
 
 class AboutSectionImage(models.Model):
     section = models.ForeignKey(AboutSection, related_name='images', on_delete=models.CASCADE)
-    image = models.ImageField(upload_to='about_sections/')
+    image_lab = models.ForeignKey('LabImage', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
 
 class AboutSubSection(models.Model):
     section = models.ForeignKey(AboutSection, related_name='subsections', on_delete=models.CASCADE)
@@ -174,14 +183,13 @@ class AboutSubSection(models.Model):
 
 class AboutSubSectionImage(models.Model):
     subsection = models.ForeignKey(AboutSubSection, related_name='images', on_delete=models.CASCADE)
-    image = models.ImageField(upload_to='about_subsections/')
+    image_lab = models.ForeignKey('LabImage', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
 
 class News(models.Model):
     title = models.CharField(max_length=300)
     date = models.DateField()
     description = models.TextField()
     link = models.URLField(blank=True, null=True)
-    image = models.ImageField(upload_to='news/', blank=True, null=True)
 
     def __str__(self):
         return self.title
@@ -191,7 +199,6 @@ class Event(models.Model):
     date = models.DateField()
     description = models.TextField()
     link = models.URLField(blank=True, null=True)
-    image = models.ImageField(upload_to='events/', blank=True, null=True)
 
     def __str__(self):
         return self.title
@@ -204,3 +211,18 @@ class LoginCode(models.Model):
 
     def __str__(self):
         return f"{self.user.email} - {self.code}"
+
+class LabImage(models.Model):
+    name = models.CharField(max_length=255)
+    image_data = models.BinaryField()
+    content_type = models.CharField(max_length=50)  # e.g., 'image/png'
+
+    def __str__(self):
+        return self.name
+
+class LabFile(models.Model):
+    name = models.CharField(max_length=255)
+    file_data = models.BinaryField()
+    content_type = models.CharField(max_length=100)
+    def __str__(self):
+        return self.name

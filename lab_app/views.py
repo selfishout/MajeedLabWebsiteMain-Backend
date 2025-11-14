@@ -24,6 +24,17 @@ from rest_framework import status
 import random
 from rest_framework.authtoken.models import Token
 
+from django.http import HttpResponse, Http404
+from .models import LabImage
+from django.views.decorators.csrf import csrf_exempt
+from django.shortcuts import render, redirect
+from .serializers import LabImageSerializer
+from rest_framework import mixins, viewsets
+from rest_framework.decorators import api_view, parser_classes
+from rest_framework.parsers import MultiPartParser, FormParser
+from .models import LabFile
+from .serializers import LabFileSerializer
+
 
 # HomePageContent
 class HomePageContentListCreateView(generics.ListCreateAPIView):
@@ -232,8 +243,7 @@ class AboutLabRetrieveUpdateView(generics.RetrieveUpdateAPIView):
         for img_id in deleted_section_image_ids:
             try:
                 img_obj = AboutSectionImage.objects.get(id=img_id)
-                if img_obj.image and os.path.exists(img_obj.image.path):
-                    os.remove(img_obj.image.path)
+                # No file deletion needed; just delete the DB record
                 img_obj.delete()
             except AboutSectionImage.DoesNotExist:
                 pass
@@ -241,8 +251,7 @@ class AboutLabRetrieveUpdateView(generics.RetrieveUpdateAPIView):
         for img_id in deleted_subsection_image_ids:
             try:
                 img_obj = AboutSubSectionImage.objects.get(id=img_id)
-                if img_obj.image and os.path.exists(img_obj.image.path):
-                    os.remove(img_obj.image.path)
+                # No file deletion needed; just delete the DB record
                 img_obj.delete()
             except AboutSubSectionImage.DoesNotExist:
                 pass
@@ -269,10 +278,20 @@ class AboutLabRetrieveUpdateView(generics.RetrieveUpdateAPIView):
             # Images: only add new images, keep existing
             for img in images_data:
                 if not img.get('id'):
-                    if img.get('upload_key') and img.get('upload_key') in request.FILES:
-                        AboutSectionImage.objects.create(section=sec_obj, image=request.FILES[img['upload_key']])
-                    elif img.get('image'):
-                        AboutSectionImage.objects.create(section=sec_obj, image=img['image'])
+                    # If image_lab_id is provided, associate it
+                    if img.get('image_lab_id'):
+                        from .models import LabImage
+                        try:
+                            lab_img = LabImage.objects.get(id=img['image_lab_id'])
+                            AboutSectionImage.objects.create(section=sec_obj, image_lab=lab_img)
+                        except LabImage.DoesNotExist:
+                            pass
+                    elif img.get('upload_key') and img.get('upload_key') in request.FILES:
+                        # Optionally, support direct upload fallback
+                        from .models import LabImage
+                        file = request.FILES[img['upload_key']]
+                        lab_img = LabImage.objects.create(name=file.name, image_data=file.read(), content_type=file.content_type)
+                        AboutSectionImage.objects.create(section=sec_obj, image_lab=lab_img)
             # Subsections
             existing_subs = {str(s.id): s for s in sec_obj.subsections.all()}
             sent_sub_ids = set()
@@ -291,10 +310,18 @@ class AboutLabRetrieveUpdateView(generics.RetrieveUpdateAPIView):
                 # Subsection images: only add new images, keep existing
                 for sub_img in sub_images_data:
                     if not sub_img.get('id'):
-                        if sub_img.get('upload_key') and sub_img.get('upload_key') in request.FILES:
-                            AboutSubSectionImage.objects.create(subsection=sub_obj, image=request.FILES[sub_img['upload_key']])
-                        elif sub_img.get('image'):
-                            AboutSubSectionImage.objects.create(subsection=sub_obj, image=sub_img['image'])
+                        if sub_img.get('image_lab_id'):
+                            from .models import LabImage
+                            try:
+                                lab_img = LabImage.objects.get(id=sub_img['image_lab_id'])
+                                AboutSubSectionImage.objects.create(subsection=sub_obj, image_lab=lab_img)
+                            except LabImage.DoesNotExist:
+                                pass
+                        elif sub_img.get('upload_key') and sub_img.get('upload_key') in request.FILES:
+                            from .models import LabImage
+                            file = request.FILES[sub_img['upload_key']]
+                            lab_img = LabImage.objects.create(name=file.name, image_data=file.read(), content_type=file.content_type)
+                            AboutSubSectionImage.objects.create(subsection=sub_obj, image_lab=lab_img)
             # Delete removed subsections
             for sub_id, sub_obj in existing_subs.items():
                 if sub_id not in sent_sub_ids:
@@ -434,3 +461,100 @@ class VerifyLoginCodeView(APIView):
         except AttributeError:
             return Response({'detail': 'Token authentication is not configured. Please install and migrate rest_framework.authtoken.'}, status=500)
         return Response({'token': token.key})
+
+class LabImageViewSet(viewsets.ModelViewSet):
+    queryset = LabImage.objects.all()
+    serializer_class = LabImageSerializer
+
+@csrf_exempt
+def upload_image(request):
+    if request.method == 'POST' and request.FILES.get('image'):
+        file = request.FILES['image']
+        LabImage.objects.create(
+            name=file.name,
+            image_data=file.read(),
+            content_type=file.content_type
+        )
+        return HttpResponse('Image uploaded successfully')
+    return HttpResponse('Upload an image via POST')
+
+def serve_image(request, image_id):
+    try:
+        img = LabImage.objects.get(pk=image_id)
+        return HttpResponse(img.image_data, content_type=img.content_type)
+    except LabImage.DoesNotExist:
+        raise Http404('Image not found')
+
+@api_view(['POST'])
+@parser_classes([MultiPartParser, FormParser])
+def upload_profile_image(request):
+    """
+    Upload an image and assign it to a Student or Professor in one step.
+    Expects: 'image' (file), 'target_type' ('student' or 'professor'), 'target_id' (int)
+    """
+    file = request.FILES.get('image')
+    target_type = request.data.get('target_type')
+    target_id = request.data.get('target_id')
+    if not file or not target_type or not target_id:
+        return Response({'error': 'Missing required fields.'}, status=400)
+    # Create LabImage
+    lab_image = LabImage.objects.create(
+        name=file.name,
+        image_data=file.read(),
+        content_type=file.content_type
+    )
+    # Assign to Student or Professor
+    if target_type == 'student':
+        try:
+            student = Student.objects.get(pk=target_id)
+            student.image_lab = lab_image
+            student.save()
+        except Student.DoesNotExist:
+            return Response({'error': 'Student not found.'}, status=404)
+    elif target_type == 'professor':
+        try:
+            professor = Professor.objects.get(pk=target_id)
+            professor.image_lab = lab_image
+            professor.save()
+        except Professor.DoesNotExist:
+            return Response({'error': 'Professor not found.'}, status=404)
+    else:
+        return Response({'error': 'Invalid target_type.'}, status=400)
+    return Response({'success': True, 'lab_image_id': lab_image.id})
+
+class LabFileViewSet(viewsets.ModelViewSet):
+    queryset = LabFile.objects.all()
+    serializer_class = LabFileSerializer
+
+@api_view(['POST'])
+@parser_classes([MultiPartParser, FormParser])
+def upload_profile_cv(request):
+    file = request.FILES.get('cv')
+    target_type = request.data.get('target_type')
+    target_id = request.data.get('target_id')
+    if not file or not target_type or not target_id:
+        return Response({'error': 'Missing required fields.'}, status=400)
+    lab_file = LabFile.objects.create(
+        name=file.name,
+        file_data=file.read(),
+        content_type=file.content_type
+    )
+    if target_type == 'student':
+        try:
+            student = Student.objects.get(pk=target_id)
+            student.cv_lab = lab_file
+            student.save()
+        except Student.DoesNotExist:
+            return Response({'error': 'Student not found.'}, status=404)
+    else:
+        return Response({'error': 'Invalid target_type.'}, status=400)
+    return Response({'success': True, 'lab_file_id': lab_file.id})
+
+def serve_file(request, file_id):
+    try:
+        file = LabFile.objects.get(pk=file_id)
+        response = HttpResponse(file.file_data, content_type=file.content_type)
+        response['Content-Disposition'] = f'attachment; filename="{file.name}"'
+        return response
+    except LabFile.DoesNotExist:
+        raise Http404('File not found')

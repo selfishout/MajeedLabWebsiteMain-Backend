@@ -4,7 +4,7 @@ from .models import (
     Professor, Student, NewsandEvents, careerOpportunities,
     LabLocation, UniversityInfo, AboutLab,
     AboutSection, AboutSectionImage, AboutSubSection, AboutSubSectionImage,
-    News, Event, LoginCode
+    News, Event, LoginCode, LabImage, LabFile
 )
 from django.contrib.auth import get_user_model
 
@@ -38,12 +38,28 @@ class ProjectsSerializer(serializers.ModelSerializer):
         model = Projects
         fields = '__all__'
 
+class LabImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LabImage
+        fields = ['id', 'name', 'content_type']
+
+class LabFileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = LabFile
+        fields = ['id', 'name', 'content_type']
+
 class ProfessorSerializer(serializers.ModelSerializer):
+    image_lab = LabImageSerializer(read_only=True)
+    image_lab_id = serializers.PrimaryKeyRelatedField(queryset=LabImage.objects.all(), source='image_lab', write_only=True, required=False)
     class Meta:
         model = Professor
         fields = '__all__'
 
 class StudentSerializer(serializers.ModelSerializer):
+    image_lab = LabImageSerializer(read_only=True)
+    image_lab_id = serializers.PrimaryKeyRelatedField(queryset=LabImage.objects.all(), source='image_lab', write_only=True, required=False)
+    cv_lab = LabFileSerializer(read_only=True)
+    cv_lab_id = serializers.PrimaryKeyRelatedField(queryset=LabFile.objects.all(), source='cv_lab', write_only=True, required=False)
     class Meta:
         model = Student
         fields = '__all__'
@@ -69,10 +85,11 @@ class UniversityInfoSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 class AboutSubSectionImageSerializer(serializers.ModelSerializer):
-    image = serializers.ImageField(use_url=True)
+    image_lab = LabImageSerializer(read_only=True)
+    image_lab_id = serializers.PrimaryKeyRelatedField(queryset=LabImage.objects.all(), source='image_lab', write_only=True, required=False)
     class Meta:
         model = AboutSubSectionImage
-        fields = ['id', 'image']
+        fields = ['id', 'image_lab', 'image_lab_id']
 
 class AboutSubSectionSerializer(serializers.ModelSerializer):
     images = AboutSubSectionImageSerializer(many=True, required=False)
@@ -82,10 +99,11 @@ class AboutSubSectionSerializer(serializers.ModelSerializer):
         fields = ['id', 'title', 'description', 'order', 'images']
 
 class AboutSectionImageSerializer(serializers.ModelSerializer):
-    image = serializers.ImageField(use_url=True)
+    image_lab = LabImageSerializer(read_only=True)
+    image_lab_id = serializers.PrimaryKeyRelatedField(queryset=LabImage.objects.all(), source='image_lab', write_only=True, required=False)
     class Meta:
         model = AboutSectionImage
-        fields = ['id', 'image']
+        fields = ['id', 'image_lab', 'image_lab_id']
 
 class AboutSectionSerializer(serializers.ModelSerializer):
     images = AboutSectionImageSerializer(many=True, required=False)

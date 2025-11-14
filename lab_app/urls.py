@@ -2,10 +2,13 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import *
 from .views import NewsViewSet, EventViewSet, RequestLoginCodeView, VerifyLoginCodeView
+from .views import upload_image, serve_image
 
 router = DefaultRouter()
 router.register(r'news', NewsViewSet, basename='news')
 router.register(r'events', EventViewSet, basename='events')
+router.register(r'labimages', LabImageViewSet, basename='labimage')
+router.register(r'labfiles', LabFileViewSet, basename='labfile')
 
 urlpatterns = [
     path('', include(router.urls)),
@@ -39,4 +42,9 @@ urlpatterns = [
 urlpatterns += [
     path('auth/request-code/', RequestLoginCodeView.as_view(), name='request-login-code'),
     path('auth/verify-code/', VerifyLoginCodeView.as_view(), name='verify-login-code'),
+    path('labimage/upload/', upload_image, name='upload_image'),
+    path('labimage/<int:image_id>/', serve_image, name='serve_image'),
+    path('profile-image/upload/', upload_profile_image, name='upload_profile_image'),
+    path('profile-cv/upload/', upload_profile_cv, name='upload_profile_cv'),
+    path('labfile/<int:file_id>/', serve_file, name='serve_file'),
 ]
